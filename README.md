@@ -1,30 +1,142 @@
-# Node App (now TypeScript)
+# API Gateway
 
-This project has been converted to TypeScript. It contains a minimal HTTP server in `src/index.ts` so you can build and test the TypeScript setup quickly.
+This API Gateway proxies requests to the LLM service (Java backend) and provides a clean REST API for client applications.
 
-Quick start
-1. Install dev dependencies (TypeScript and helpers):
+## Setup
 
-	npm install --save-dev typescript ts-node-dev @types/node
+1. Install dependencies:
+```bash
+npm install
+```
 
-2. Install regular dependencies (if you add any):
+2. Create `.env` file (copy from `.env.example`):
+```bash
+cp .env.example .env
+```
 
-	npm install
+3. Configure environment variables in `.env`:
+```
+PORT=3000
+LLM_SERVICE_URL=http://localhost:7070
+```
 
-3. During development run (auto-restarts on change):
+## Development
 
-	npm run dev
+Start in development mode with auto-reload:
+```bash
+npm run dev
+```
 
-4. Build and run production bundle:
+## Production
 
-	npm run build
-	npm start
+Build and start:
+```bash
+npm run build
+npm start
+```
 
-Files of interest
+## API Endpoints
+
+### Health Check
+```bash
+GET /health
+```
+
+Returns the health status of both the API gateway and the LLM service.
+
+### Root
+```bash
+GET /
+```
+
+Returns service information and available endpoints.
+
+### Chat with LLM
+```bash
+POST /api/chat
+Content-Type: application/json
+
+{
+  "message": "What time is it in New York?",
+  "userId": "user123"  // optional
+}
+```
+
+Response:
+```json
+{
+  "response": "The current time in New York is...",
+  "sessionId": "session-id",
+  "userId": "user123",
+  "timestamp": 1234567890
+}
+```
+
+### Agent Query
+```bash
+POST /api/agent/query
+Content-Type: application/json
+
+{
+  "message": "Your question here",
+  "userId": "user123"  // optional
+}
+```
+
+Same response format as `/api/chat`.
+
+### Create Session
+```bash
+POST /api/session
+Content-Type: application/json
+
+{
+  "userId": "user123"
+}
+```
+
+Response:
+```json
+{
+  "sessionId": "session-id",
+  "userId": "user123"
+}
+```
+
+## Example Usage
+
+Using curl:
+```bash
+# Health check
+curl http://localhost:3000/health
+
+# Send a chat message
+curl -X POST http://localhost:3000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Hello, what can you do?", "userId": "user123"}'
+
+# Create a session
+curl -X POST http://localhost:3000/api/session \
+  -H "Content-Type: application/json" \
+  -d '{"userId": "user123"}'
+```
+
+## Architecture
+
+```
+Client → API Gateway (port 3000) → LLM Service (port 7070) → Google Gemini
+```
+
+The API Gateway:
+- Provides a clean REST API
+- Handles validation and error responses
+- Proxies requests to the Java LLM service
+- Adds CORS support for web clients
+- Provides health checks
+
+## Files of Interest
 - `tsconfig.json` — TypeScript compiler options
-- `src/index.ts` — minimal HTTP server entrypoint
+- `src/index.ts` — API Gateway server entrypoint
+- `src/services/llmService.ts` — LLM service client
 - `dist/` — compiled output (generated after `npm run build`)
-
-Notes
-- The dev flow uses `ts-node-dev` for fast restarts and transpile-only mode. For production, build to `dist/` and run `node dist/index.js`.
 
